@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis cuentas</title>
+<meta name="claude:search" content="Control de gastos e ingresos en euros para el móvil. Se apuntan movimientos, se ve cuánto se puede gastar hoy, los gastos por categoría y se guarda una copia de seguridad. Diseño sencillo en azul.">
+<style>
+:root{color-scheme:light;--bg:#eef2f8;--card:#fff;--ink:#14213d;--mut:#5b6580;--line:#d5dcea;--acc:#2447b3;--on:#fff;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1524;--card:#1a2236;--ink:#eef1f8;--mut:#a3adc6;--line:#303a55;--acc:#8ea8ff;--on:#0f1524;--bad:#ff9b92}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1524;--card:#1a2236;--ink:#eef1f8;--mut:#a3adc6;--line:#303a55;--acc:#8ea8ff;--on:#0f1524;--bad:#ff9b92}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.1rem;margin:0}h2{font-size:1rem;margin:0 0 .6rem}
+.hero{padding:1.2rem 0}.hero b{display:block;font-size:3rem;font-variant-numeric:tabular-nums;color:var(--acc);line-height:1.1}
+.mut{color:var(--mut);font-size:.9rem}.neg{color:var(--bad)!important}
+section{background:var(--card);border-radius:12px;padding:1rem;margin-bottom:.8rem}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;width:100%;margin-bottom:.5rem}
+button{cursor:pointer}.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:.5rem}.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}.chips button{width:auto;margin:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;border-top:1px solid var(--line);padding:.5rem 0}
+li button{width:auto;margin:0}ul{list-style:none;padding:0;margin:0}
+.bar{height:8px;background:var(--acc);border-radius:4px;margin:.2rem 0 .6rem}
+label{font-size:.9rem;color:var(--mut)}summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}main{padding-bottom:5rem}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;text-align:center;padding:.6rem 0;font-size:.75rem;color:var(--mut);text-decoration:none}nav a span{display:block;font-size:1.3rem}nav a[aria-current]{color:var(--acc);font-weight:700}
+[data-p]:not([hidden]){animation:in .2s}@keyframes in{from{opacity:0;transform:translateX(12px)}}@media(prefers-reduced-motion:reduce){[data-p]{animation:none!important}}
+</style></head><body><main>
+<h1>Mis cuentas</h1>
+<div class="hero" data-p="inicio"><span class="mut">Hoy puedes gastar</span><b id="hoy"></b><span class="mut" id="expl"></span></div>
+<section data-p="inicio"><h2>Últimos movimientos</h2><ul id="ult"></ul></section>
+<section data-p="apuntar"><h2>Apuntar movimiento</h2>
+<div class="chips" id="chips"></div>
+<div class="row"><select id="tipo"><option value="g">Gasto</option><option value="i">Ingreso</option></select><input id="monto" inputmode="decimal" placeholder="Importe (€)" aria-label="Importe en euros"></div>
+<input id="desc" placeholder="Descripción" aria-label="Descripción">
+<div class="row"><select id="cat" aria-label="Categoría"></select><input type="date" id="fecha" aria-label="Fecha"></div>
+<button class="main" id="add">Guardar movimiento</button><div class="mut" id="msg" role="status"></div></section>
+<section data-p="movimientos reportes"><h2>Mes</h2><label for="mes">Mes</label><input type="month" id="mes"><div id="res"></div><div id="cats" data-p="reportes"></div></section>
+<section data-p="movimientos"><h2>Movimientos del mes</h2><ul id="lista"></ul></section>
+<section data-p="perfil"><details open><summary>Ajustes y copia de seguridad</summary>
+<p><label for="ini">Dinero que tenías al empezar (€)</label><input id="ini" inputmode="decimal">
+<label for="meta">Dinero que quieres ahorrar (€)</label><input id="meta" inputmode="decimal"><button id="cfg">Guardar ajustes</button></p>
+<label for="copia">Copia de seguridad: créala, cópiala y guárdala en tus notas. Para recuperarla, pégala aquí.</label>
+<textarea id="copia" rows="4"></textarea><div class="row"><button id="exp">Crear copia</button><button id="imp">Recuperar copia</button></div></details></section>
+</main>
+<nav><a href="#inicio"><span>🏠</span>Inicio</a><a href="#movimientos"><span>📋</span>Movimientos</a><a href="#apuntar"><span>➕</span>Apuntar</a><a href="#reportes"><span>📊</span>Reportes</a><a href="#perfil"><span>👤</span>Perfil</a></nav>
+<script>
+const $=i=>document.getElementById(i),K='miscuentas';
+const eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
+const num=s=>{s=s.trim().replace(/[€\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Math.round(Number(s)*100)};
+const iso=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const valid=d=>d&&Array.isArray(d.m)&&Number.isFinite(d.ini)&&Number.isFinite(d.meta)&&d.m.every(x=>Number.isFinite(x.v)&&typeof x.f==='string');
+let D={m:[],ini:0,meta:0},canSave=true;
+try{const s=localStorage.getItem(K);if(s){const d=JSON.parse(s);if(valid(d))D=d;else canSave=false}}catch(e){canSave=false}
+function save(){if(canSave)try{localStorage.setItem(K,JSON.stringify(D));return}catch(e){}$('msg').textContent='No se ha podido guardar en este dispositivo. Crea una copia de seguridad.'}
+['Comida','Transporte','Casa','Ocio','Salud','Facturas','Nómina','Otros'].forEach(c=>$('cat').add(new Option(c)));
+[['Café','Comida'],['Súper','Comida'],['Restaurante','Comida'],['Metro/bus','Transporte'],['Taxi','Transporte'],['Farmacia','Salud'],['Móvil','Facturas']].forEach(([n,c])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('desc').value=n;$('cat').value=c;$('tipo').value='g';$('monto').focus()};$('chips').append(b)});
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+function draw(){
+const hoy=iso(),d=new Date(),dias=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;
+let saldo=D.ini,gh=0;D.m.forEach(x=>{if(x.f<=hoy)saldo+=x.t==='i'?x.v:-x.v;if(x.f===hoy&&x.t==='g')gh+=x.v});
+const q=Math.floor((saldo+gh-D.meta)/dias)-gh;
+$('hoy').textContent=eur(q);$('hoy').className=q<0?'neg':'';
+$('expl').textContent=`Saldo ${eur(saldo)}. Quedan ${dias} días de mes y se reservan ${eur(D.meta)} de ahorro.`;
+const ms=D.m.filter(x=>x.f.startsWith($('mes').value)).sort((a,b)=>b.f.localeCompare(a.f));
+let i=0,g=0,c={};ms.forEach(x=>{if(x.t==='i')i+=x.v;else{g+=x.v;c[x.c]=(c[x.c]||0)+x.v}});
+$('res').replaceChildren(el('p',`Ingresos ${eur(i)}, gastos ${eur(g)}`));
+const u=[...D.m].reverse().sort((a,b)=>b.f.localeCompare(a.f)).slice(0,4);
+$('ult').replaceChildren(...(u.length?u.map(x=>{const li=el('li','');li.append(el('span',x.d||x.c),el('span',(x.t==='i'?'+':'−')+eur(x.v)));return li}):[el('li','Aún no hay movimientos. Pulsa Apuntar.')]));
+$('cats').replaceChildren();Object.entries(c).sort((a,b)=>b[1]-a[1]).forEach(([n,v])=>{const b=el('div','','bar');b.style.width=(g?v/g*100:0)+'%';$('cats').append(el('div',`${n}: ${eur(v)}`),b)});
+$('lista').replaceChildren(...(ms.length?ms.map(x=>{const li=el('li',''),b=el('button','Borrar');let seguro=false;b.onclick=()=>{if(!seguro){seguro=true;b.textContent='¿Seguro?';return}D.m.splice(D.m.indexOf(x),1);save();draw()};
+li.append(el('span',`${x.f.slice(8)}/${x.f.slice(5,7)} ${x.d||x.c}`),el('span',(x.t==='i'?'+':'−')+eur(x.v)),b);return li}):[el('li','Aún no hay movimientos. Apunta el primero en Apuntar.')]));
+}
+$('add').onclick=()=>{const v=num($('monto').value);if(!(v>0)){$('msg').textContent='Escribe un importe, por ejemplo 12,50.';return}
+D.m.push({t:$('tipo').value,v,d:$('desc').value.trim(),c:$('cat').value,f:$('fecha').value||iso()});$('msg').textContent='Movimiento guardado';$('monto').value=$('desc').value='';save();draw()};
+const campos=()=>{$('ini').value=(D.ini/100).toFixed(2).replace('.',',');$('meta').value=(D.meta/100).toFixed(2).replace('.',',')};
+$('cfg').onclick=()=>{const a=num($('ini').value||'0'),b=num($('meta').value||'0');if(isNaN(a)||isNaN(b)){$('msg').textContent='Revisa los importes de ajustes.';return}D.ini=a;D.meta=b;save();draw();$('cfg').textContent='Ajustes guardados'};
+$('exp').onclick=()=>{$('copia').value=JSON.stringify(D);$('copia').select()};
+$('imp').onclick=()=>{try{const d=JSON.parse($('copia').value);if(!valid(d))throw 0;D=d;canSave=true;save();campos();draw();$('copia').value='Copia recuperada'}catch(e){$('copia').value='Ese texto no es una copia válida. Pega la copia completa.'}};
+function ver(){let p=location.hash.slice(1);if(!['inicio','movimientos','apuntar','reportes','perfil'].includes(p))p='inicio';document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(p));document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('msg').textContent='';scrollTo(0,0)}
+onhashchange=ver;ver();
+$('fecha').value=iso();$('mes').value=iso().slice(0,7);$('mes').onchange=draw;campos();draw();
+</script></body></html>
